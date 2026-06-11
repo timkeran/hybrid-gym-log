@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hybrid Log">
+<meta name="theme-color" content="#c0392b">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Hybrid Gym Log</title>
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root { color-scheme: light; --red:#c0392b; --red-d:#a93226; --ink:#1c1c1c; --muted:#777; --line:#eceae7; --bg:#f6f6f4; --card:#ffffff; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html,body { margin:0; padding:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  .app { max-width:560px; margin:0 auto; }
+
+  /* Sticky header */
+  header { position:sticky; top:0; z-index:20; background:var(--red); color:#fff;
+    padding:calc(env(safe-area-inset-top) + 10px) 14px 10px; display:flex; align-items:center; gap:10px; }
+  header .back { font-size:24px; line-height:1; background:none; border:none; color:#fff; padding:2px 4px; cursor:pointer; }
+  header h1 { font-size:17px; margin:0; font-weight:700; flex:1; letter-spacing:.2px; }
+  header .sub { font-size:11.5px; opacity:.85; font-weight:500; }
+  header .hbtn { background:rgba(255,255,255,.18); border:none; color:#fff; font-weight:700; font-size:13px;
+    padding:8px 12px; border-radius:9px; cursor:pointer; }
+
+  .prog { height:5px; background:rgba(0,0,0,.07); }
+  .prog > div { height:100%; width:0; background:var(--red); transition:width .25s; }
+
+  main { padding:14px; }
+  button { font-family:inherit; }
+
+  /* Home */
+  .hero { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px; margin-bottom:14px; text-align:center; }
+  .hero .label { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; }
+  .hero .name { font-size:26px; font-weight:800; color:var(--red); margin:4px 0 2px; }
+  .hero .desc { font-size:13.5px; color:#666; margin-bottom:14px; }
+  .start { width:100%; background:var(--red); color:#fff; border:none; border-radius:12px; padding:15px; font-size:17px; font-weight:700; cursor:pointer; }
+  .start:active { background:var(--red-d); }
+  .pills { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-top:14px; }
+  .pill { font-size:11px; padding:4px 10px; border-radius:999px; background:#f0efec; color:#888; font-weight:700; }
+  .pill.on { background:var(--red); color:#fff; }
+
+  .sectlabel { font-size:11.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; margin:6px 4px 8px; font-weight:700; }
+  .menu { display:flex; flex-direction:column; gap:8px; }
+  .menu button { display:flex; align-items:center; justify-content:space-between; background:var(--card);
+    border:1px solid var(--line); border-radius:12px; padding:14px; font-size:15px; font-weight:600; color:var(--ink); cursor:pointer; text-align:left; }
+  .menu button .tag { font-size:11px; color:var(--muted); font-weight:600; }
+  .menu button .chev { color:#ccc; font-size:18px; }
+  .resetline { text-align:center; margin-top:18px; }
+  .resetline button { background:none; border:none; color:#bbb; font-size:12px; text-decoration:underline; cursor:pointer; }
+
+  /* Session blocks */
+  .block { margin-bottom:14px; }
+  .block h2 { font-size:12px; color:var(--red); text-transform:uppercase; letter-spacing:.5px; margin:0 4px 8px; font-weight:800; }
+  .ex { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 13px; margin-bottom:9px; }
+  .ex.done { background:#f3faf4; border-color:#cde9d3; }
+  .ex .row1 { display:flex; align-items:flex-start; gap:11px; }
+  .tick { flex:0 0 auto; width:26px; height:26px; border-radius:50%; border:2px solid #d6d4cf; background:#fff;
+    display:flex; align-items:center; justify-content:center; font-size:15px; color:transparent; cursor:pointer; margin-top:1px; }
+  .ex.done .tick { background:#2e9e4f; border-color:#2e9e4f; color:#fff; }
+  .ex .meta { flex:1; min-width:0; }
+  .ex .nm { font-size:15.5px; font-weight:700; line-height:1.25; }
+  .ex.done .nm { color:#5a5a5a; }
+  .ex .cue { font-size:12px; color:var(--muted); margin-top:2px; }
+  .ex .target { flex:0 0 auto; font-size:13px; font-weight:800; color:#333; background:#f2f1ee; border-radius:7px; padding:4px 8px; white-space:nowrap; }
+
+  .logrow { display:flex; align-items:center; gap:8px; margin-top:11px; }
+  .logrow .fld { flex:1; display:flex; align-items:center; background:#f6f5f3; border:1px solid #e6e4e0; border-radius:10px; padding:0 4px 0 10px; }
+  .logrow .fld span { font-size:11px; color:#999; font-weight:700; text-transform:uppercase; letter-spacing:.4px; }
+  .logrow input { flex:1; width:100%; border:none; background:transparent; font-size:17px; font-weight:700; color:var(--ink);
+    padding:11px 8px; text-align:right; font-family:inherit; min-width:0; }
+  .logrow input:focus { outline:none; }
+  .last { margin-top:8px; font-size:12px; color:var(--muted); display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+  .last b { color:#444; }
+  .last .use { background:#fbeeeb; color:var(--red); border:none; border-radius:6px; font-size:11px; font-weight:700; padding:3px 8px; cursor:pointer; }
+  .last .none { color:#bbb; }
+
+  .finishbar { position:sticky; bottom:0; background:linear-gradient(180deg, rgba(246,246,244,0), var(--bg) 28%);
+    padding:14px 14px calc(env(safe-area-inset-bottom) + 14px); }
+  .finish { width:100%; background:var(--red); color:#fff; border:none; border-radius:13px; padding:16px; font-size:17px; font-weight:800; cursor:pointer; }
+  .finish:active { background:var(--red-d); }
+
+  /* Summary toast/screen */
+  .summary { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; text-align:center; }
+  .summary .big { font-size:40px; }
+  .summary h2 { margin:8px 0 4px; font-size:20px; }
+  .summary p { color:#666; font-size:14px; margin:4px 0 16px; }
+  .summary .list { text-align:left; font-size:13px; color:#555; background:#faf9f7; border-radius:10px; padding:10px 12px; margin-bottom:16px; }
+  .summary .list div { padding:3px 0; border-bottom:1px solid #f0efec; display:flex; justify-content:space-between; }
+  .summary .list div:last-child { border-bottom:none; }
+
+  .ref h2 { font-size:15px; margin:14px 4px 8px; }
+  .ref .c { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:11px; }
+  .ref table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  .ref td,.ref th { text-align:left; padding:5px 5px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .ref th { color:var(--red); font-size:10.5px; text-transform:uppercase; }
+  .ref td:first-child { font-weight:700; white-space:nowrap; }
+  .ref p { font-size:13px; color:#555; margin:5px 0; }
+  .tip { font-size:13px; color:#555; background:#fbf4f2; border:1px solid #f1ddd8; border-radius:10px; padding:9px 11px; margin-bottom:12px; }
+  .tip b { color:var(--red); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header id="hdr">
+    <button class="back" id="backBtn" style="display:none">&#8249;</button>
+    <div style="flex:1; min-width:0">
+      <h1 id="hTitle">Hybrid Gym Log</h1>
+      <div class="sub" id="hSub">Tap a session to start</div>
+    </div>
+    <button class="hbtn" id="refBtn">Guide</button>
+  </header>
+  <div class="prog" id="progWrap" style="display:none"><div id="progBar"></div></div>
+  <main id="main"></main>
+</div>
+
+<script>
+/* ---------------- ROUTINE DATA ---------------- */
+const DATA = { sessions: [
+  { id:"s1", tab:"S1 · Lower A", name:"Lower A", sub:"Squat-dominant + explosive", blocks:[
+    {h:"Warm-up", ex:[
+      {n:"90/90 hip switches", c:"dynamic", t:"10/side"},
+      {n:"Deep goblet squat hold", c:"pry knees out", t:"2×30s"},
+      {n:"Glute bridge / banded", c:"activation", t:"15"},
+      {n:"Pogo jumps", c:"explosive opener · your plyo stage", t:"2×15"},
+    ]},
+    {h:"Main — Contrast (Squat + Jump)", ex:[
+      {n:"A1 Back Squat", c:"sub: Goblet/Hack · pause bottom, drive up fast", t:"4×4-6", log:1},
+      {n:"A2 Box / Vertical Jump", c:"choose one · explode up, soft landing", t:"4×3-5"},
+    ]},
+    {h:"Accessories", ex:[
+      {n:"B1 Romanian Deadlift", c:"hinge", t:"3×8-10", log:1},
+      {n:"C1 Walking Lunge", c:"embrace the balance", t:"3×8-10/leg", log:1},
+      {n:"D1 Leg Curl", c:"seated/lying · close to failure", t:"2-3×8-12", log:1},
+    ]},
+    {h:"Finisher — Metabolic Carry", ex:[
+      {n:"E1 Farmer's Carry", c:"heavy, into E2", t:"4×~30m", log:1},
+      {n:"E2 Kettlebell Swing", c:"smooth + powerful, 30s rest", t:"4×15", log:1},
+    ]},
+    {h:"Cool-down", ex:[
+      {n:"Couch stretch", c:"", t:"2×40s/s"},
+      {n:"Seated pike PNF hamstring", c:"", t:"3 cyc"},
+    ]},
+  ]},
+  { id:"s2", tab:"S2 · Upper A", name:"Upper A", sub:"Push/Pull strength + power", blocks:[
+    {h:"Warm-up", ex:[
+      {n:"Band pull-aparts + arm circles", c:"dynamic", t:"20 / 10ea"},
+      {n:"Shoulder ext stretch", c:"ring/wall · loaded", t:"2×30s"},
+      {n:"Scap push-ups + scap pulls", c:"activation", t:"10 ea"},
+      {n:"Med ball slam / plyo push-up", c:"choose one · explosive opener", t:"2×8"},
+    ]},
+    {h:"Main — Explosive Strength", ex:[
+      {n:"A1 Bench Press", c:"sub: Flat DB · dead-stop, ascending weight", t:"6,4,2", log:1},
+      {n:"A2 Pull-Up", c:"sub: Lat Pulldown · light + explosive", t:"4×4-8", log:1},
+    ]},
+    {h:"Accessories", ex:[
+      {n:"B1 Overhead Press", c:"vertical push", t:"3×6-10", log:1},
+      {n:"C1 Chest-Supported Row", c:"horizontal pull", t:"3×8-12", log:1},
+      {n:"D1 Incline DB Press", c:"", t:"2-3×8-12", log:1},
+    ]},
+    {h:"Finisher — Arms tri-set ×3", ex:[
+      {n:"E1 Biceps variation", c:"rotate your pick", t:"10", log:1},
+      {n:"E2 Triceps variation", c:"pushdown / dips", t:"10-12", log:1},
+      {n:"E3 Y-Raise / Face pull", c:"choose one · cuff + rear delt", t:"15"},
+    ]},
+    {h:"Cool-down", ex:[
+      {n:"Doorway/ring pec stretch", c:"", t:"2×40s"},
+      {n:"Overhead band lat stretch", c:"", t:"2×30s/s"},
+    ]},
+  ]},
+  { id:"s3", tab:"S3 · Lower B", name:"Lower B", sub:"Hinge + unilateral + carry", blocks:[
+    {h:"Warm-up", ex:[
+      {n:"Leg swings (front/side)", c:"dynamic", t:"10/s"},
+      {n:"Cossack squat", c:"loaded end-range", t:"6/s"},
+      {n:"Single-leg glute bridge", c:"activation", t:"12/s"},
+      {n:"Broad jumps", c:"explosive opener · your plyo stage", t:"3×3"},
+    ]},
+    {h:"Main — Contrast (Hinge + Jump)", ex:[
+      {n:"A1 Trap-Bar / Conv. Deadlift", c:"choose one (sub: DB/KB) · dead-stop, +weight each set", t:"6,4,2", log:1},
+      {n:"A2 Broad Jump", c:"sub: Sit-to-Stand Triple Ext · soft landing", t:"3×3-5"},
+    ]},
+    {h:"Accessories", ex:[
+      {n:"B1 Bulgarian Split Squat", c:"60s between legs", t:"3×6-10/leg", log:1},
+      {n:"C1 Sissy Squat / Reverse Nordic", c:"choose one · knees-over-toes", t:"3×10-15", log:1},
+      {n:"D1 45° Hyperext / Hip Thrust", c:"choose one", t:"3×12-15", log:1},
+    ]},
+    {h:"Finisher — Carry + Core", ex:[
+      {n:"E1 Suitcase Hold (heavy, 1 side)", c:"resist the lean", t:"3×20s/s", log:1},
+      {n:"E2 Hanging Leg Raise / Knee Tucks", c:"choose one · firm brace", t:"3×10"},
+    ]},
+    {h:"Cool-down", ex:[
+      {n:"90/90 hip stretch w/ lean", c:"", t:"2×40s/s"},
+      {n:"Standing long-lunge hip flexor", c:"loaded", t:"2×30s/s"},
+    ]},
+  ]},
+  { id:"s4", tab:"S4 · Upper B", name:"Upper B", sub:"Hypertrophy + rotation + mobility", blocks:[
+    {h:"Warm-up", ex:[
+      {n:"Cable / band rotations", c:"dynamic + rotation", t:"10/s"},
+      {n:"Shoulder dislocates", c:"ring/band · mobility", t:"10"},
+      {n:"Prone Y-T-W raises", c:"activation", t:"8 ea"},
+      {n:"KB muscle snatch / upright row", c:"choose one · explosive opener", t:"2×6"},
+    ]},
+    {h:"Main — Explosive Pull", ex:[
+      {n:"A1 Muscle Snatch / KB Snatch", c:"choose one (sub: Upright Row) · explosive", t:"4×6-8/s", log:1},
+      {n:"A2 Barbell / Pendlay Row", c:"choose one · paused, explosive pull", t:"4×6-8", log:1},
+    ]},
+    {h:"Accessories", ex:[
+      {n:"B1 Incline DB Press", c:"upper chest", t:"3×8-12", log:1},
+      {n:"C1 Ring Fly", c:"sub: Cable Crossover · deep stretch, 2s pause", t:"3×10-15", log:1},
+      {n:"D1 Lateral Raise", c:"cable or DB · control top", t:"3×12-15", log:1},
+    ]},
+    {h:"Finisher — Rotate/Core + Mobility", ex:[
+      {n:"E1 Pallof Press / Cable Twist", c:"choose one · anti-rotation or rotation", t:"3×10/s", log:1},
+      {n:"E2 Thoracic Open-Book Stretch", c:"active mobility", t:"3×8/s"},
+    ]},
+    {h:"Cool-down", ex:[
+      {n:"PNF chest/shoulder on rings", c:"", t:"3 cyc"},
+      {n:"Child's pose w/ side reach", c:"", t:"2×30s/s"},
+    ]},
+  ]},
+  { id:"metcon", tab:"+ Metcon", name:"Metcon", sub:"Optional bonus conditioning day", rot:false, blocks:[
+    {h:"A — Density Block (15 min)", ex:[
+      {n:"Trap-Bar Deadlift & Z-Press", c:"sub: Goblet Sq & OHP · hard 8-10RM both, AMSets of 3 in 15 min", t:"3s/15m", log:1},
+    ]},
+    {h:"B — EMOM Finisher (10 min)", ex:[
+      {n:"Kettlebell Swings", c:"sub: Pogo Jumps · EMOM, rest remainder", t:"20/min×10", log:1},
+    ]},
+  ]},
+]};
+const ROT = DATA.sessions.filter(s => s.rot !== false);
+
+/* ---------------- STORAGE ---------------- */
+const LS = {
+  g(k,d){ try{ const v=localStorage.getItem("hgl_"+k); return v==null?d:JSON.parse(v);}catch(e){return d;} },
+  s(k,v){ try{ localStorage.setItem("hgl_"+k, JSON.stringify(v)); }catch(e){} }
+};
+const exKey = (sid,n)=> sid+"|"+n;
+function today(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function shortDate(s){ if(!s) return ""; const [y,m,d]=s.split("-"); return ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m-1]+" "+(+d); }
+
+let rotIdx = LS.g("rotIdx",0) % ROT.length;
+let view = "home";      // home | session | summary | ref
+let curSid = null;
+let draft = LS.g("draft", null);  // {sid, date, entries:{exKey:{w,r,done}}}
+
+/* ---------------- RENDER ---------------- */
+const main = document.getElementById("main");
+const hTitle = document.getElementById("hTitle");
+const hSub = document.getElementById("hSub");
+const backBtn = document.getElementById("backBtn");
+const refBtn = document.getElementById("refBtn");
+const progWrap = document.getElementById("progWrap");
+
+function setHeader(title, sub, showBack){
+  hTitle.textContent = title; hSub.textContent = sub||"";
+  backBtn.style.display = showBack ? "block":"none";
+}
+
+function render(){
+  if(view==="home") return renderHome();
+  if(view==="session") return renderSession();
+  if(view==="summary") return renderSummary();
+  if(view==="ref") return renderRef();
+}
+
+function renderHome(){
+  setHeader("Hybrid Gym Log","Alternate-day rotation",false);
+  progWrap.style.display="none";
+  const up = ROT[rotIdx];
+  const resuming = draft && DATA.sessions.find(s=>s.id===draft.sid);
+  let html = `
+  <div class="hero">
+    <div class="label">${resuming ? "In progress" : "Up next"}</div>
+    <div class="name">${(resuming ? DATA.sessions.find(s=>s.id===draft.sid).name : up.name)}</div>
+    <div class="desc">${(resuming ? "Tap to resume your logged session" : up.sub)}</div>
+    <button class="start" id="startBtn">${resuming ? "Resume session ▸" : "Start "+up.name+" ▸"}</button>
+    <div class="pills">${ROT.map((s,i)=>`<span class="pill ${i===rotIdx?'on':''}">${s.name}</span>`).join("")}</div>
+  </div>
+  <div class="sectlabel">Or pick any session</div>
+  <div class="menu">
+    ${DATA.sessions.map(s=>`<button data-sid="${s.id}"><span>${s.name}${s.rot===false?' <span class="tag">optional</span>':''}</span><span class="chev">›</span></button>`).join("")}
+  </div>
+  <div class="resetline"><button id="wipeBtn">Clear all saved data</button></div>`;
+  main.innerHTML = html;
+
+  document.getElementById("startBtn").onclick = ()=> openSession(resuming ? draft.sid : up.id);
+  main.querySelectorAll(".menu button[data-sid]").forEach(b=> b.onclick = ()=> openSession(b.dataset.sid));
+  document.getElementById("wipeBtn").onclick = ()=>{
+    if(confirm("Clear all logged history, last weights, and progress?")){
+      Object.keys(localStorage).filter(k=>k.startsWith("hgl_")).forEach(k=>localStorage.removeItem(k));
+      rotIdx=0; draft=null; render();
+    }
+  };
+}
+
+function openSession(sid){
+  curSid = sid;
+  // start or resume a draft for this session today
+  if(!draft || draft.sid!==sid || draft.date!==today()){
+    draft = { sid, date: today(), entries:{} };
+    LS.s("draft", draft);
+  }
+  view="session"; render();
+  window.scrollTo(0,0);
+}
+
+function saveDraft(){ LS.s("draft", draft); }
+
+function renderSession(){
+  const s = DATA.sessions.find(x=>x.id===curSid);
+  setHeader(s.name, s.sub, true);
+  progWrap.style.display="block";
+  const last = LS.g("last",{});
+  let total=0, done=0;
+  let html="";
+  s.blocks.forEach(blk=>{
+    html += `<div class="block"><h2>${blk.h}</h2>`;
+    blk.ex.forEach(e=>{
+      total++;
+      const k = exKey(s.id,e.n);
+      const ent = draft.entries[k] || {};
+      if(ent.done) done++;
+      const lw = last[k];
+      html += `<div class="ex ${ent.done?'done':''}" data-k="${k}">
+        <div class="row1">
+          <div class="tick" data-tick="${k}">&#10003;</div>
+          <div class="meta"><div class="nm">${e.n}</div>${e.c?`<div class="cue">${e.c}</div>`:""}</div>
+          <div class="target">${e.t}</div>
+        </div>`;
+      if(e.log){
+        html += `<div class="logrow">
+            <label class="fld"><span>kg</span><input inputmode="decimal" data-w="${k}" value="${ent.w!=null?ent.w:""}" placeholder="0"></label>
+            <label class="fld"><span>reps</span><input inputmode="numeric" data-r="${k}" value="${ent.r!=null?ent.r:""}" placeholder="0"></label>
+          </div>
+          <div class="last">${ lw ? `Last: <b>${lw.w||"–"}${lw.w?"kg":""} ${lw.r?"× "+lw.r:""}</b> <span style="color:#bbb">(${shortDate(lw.d)})</span> <button class="use" data-use="${k}">use</button>` : `<span class="none">No previous log yet</span>` }</div>`;
+      }
+      html += `</div>`;
+    });
+    html += `</div>`;
+  });
+  html += `<div class="finishbar"><button class="finish" id="finishBtn">Finish &amp; log session ✓</button></div>`;
+  main.innerHTML = html;
+  updateProg(done,total);
+
+  // ticks
+  main.querySelectorAll("[data-tick]").forEach(t=> t.onclick = ()=>{
+    const k=t.dataset.tick; draft.entries[k]=draft.entries[k]||{}; draft.entries[k].done=!draft.entries[k].done;
+    saveDraft(); renderSession();
+  });
+  // inputs
+  main.querySelectorAll("[data-w]").forEach(inp=> inp.oninput = ()=>{ const k=inp.dataset.w; draft.entries[k]=draft.entries[k]||{}; draft.entries[k].w=inp.value; saveDraft(); });
+  main.querySelectorAll("[data-r]").forEach(inp=> inp.oninput = ()=>{ const k=inp.dataset.r; draft.entries[k]=draft.entries[k]||{}; draft.entries[k].r=inp.value; saveDraft(); });
+  // use-last
+  main.querySelectorAll("[data-use]").forEach(b=> b.onclick = ()=>{
+    const k=b.dataset.use; const lw=LS.g("last",{})[k]; if(!lw) return;
+    draft.entries[k]=draft.entries[k]||{}; draft.entries[k].w=lw.w; draft.entries[k].r=lw.r; saveDraft(); renderSession();
+  });
+  document.getElementById("finishBtn").onclick = finishSession;
+}
+
+function updateProg(done,total){ document.getElementById("progBar").style.width = (total? done/total*100:0)+"%"; }
+
+function finishSession(){
+  const s = DATA.sessions.find(x=>x.id===curSid);
+  const last = LS.g("last",{});
+  const logged=[];
+  Object.entries(draft.entries).forEach(([k,ent])=>{
+    if(ent.w!=null && ent.w!=="" || ent.r!=null && ent.r!==""){
+      last[k] = { w: ent.w||"", r: ent.r||"", d: draft.date };
+      const nm = k.split("|")[1];
+      logged.push({nm, w:ent.w, r:ent.r});
+    }
+  });
+  LS.s("last", last);
+
+  // advance rotation only if this was the current rotation session
+  if(s.rot!==false){
+    const idx = ROT.findIndex(x=>x.id===s.id);
+    if(idx===rotIdx){ rotIdx=(rotIdx+1)%ROT.length; LS.s("rotIdx",rotIdx); }
+  }
+  // clear draft
+  draft=null; LS.s("draft",null);
+  window._summary = { name:s.name, logged };
+  view="summary"; render(); window.scrollTo(0,0);
+}
+
+function renderSummary(){
+  setHeader("Session complete","",false);
+  progWrap.style.display="none";
+  const sm = window._summary||{name:"",logged:[]};
+  let list = sm.logged.length
+    ? `<div class="list">${sm.logged.map(x=>`<div><span>${x.nm}</span><b>${x.w?x.w+"kg":""}${x.r?" × "+x.r:""}</b></div>`).join("")}</div>`
+    : `<p>No weights logged this time — that's fine!</p>`;
+  main.innerHTML = `
+    <div class="summary">
+      <div class="big">💪</div>
+      <h2>${sm.name} done</h2>
+      <p>Logged and saved. Next up: <b style="color:var(--red)">${ROT[rotIdx].name}</b></p>
+      ${list}
+      <button class="start" id="homeBtn">Back to home</button>
+    </div>`;
+  document.getElementById("homeBtn").onclick = ()=>{ view="home"; render(); };
+}
+
+function renderRef(){
+  setHeader("Training Guide","",true);
+  progWrap.style.display="none";
+  main.innerHTML = `<div class="ref">
+    <div class="tip"><b>How to read options:</b> a name with “/” = <b>choose one</b> (either works). “sub:” in the cue = a <b>fallback</b> — do the main move, drop to the sub only if you can't.</div>
+
+    <h2>Double Progression</h2>
+    <div class="c">
+      <p>Pick a weight for the <b>bottom</b> of the rep range → add reps each session → once you hit the <b>top</b> on all sets, add weight and restart. Keep main lifts 1–3 reps from failure; push accessories closer. Hold main lifts steady 4–6 weeks, then rotate accessories.</p>
+    </div>
+
+    <h2>Plyo Ladder</h2>
+    <div class="c"><table>
+      <tr><th>Stage</th><th>Example</th><th>S×R</th></tr>
+      <tr><td>1 Landing</td><td>snap downs, box land</td><td>3-5×3-5</td></tr>
+      <tr><td>2 Extensive</td><td>pogos, skipping</td><td>3-5×10-20</td></tr>
+      <tr><td>3 Rebound</td><td>hurdle hops, bounding</td><td>3-5×5-10</td></tr>
+      <tr><td>4 Intensive</td><td>vert/broad/depth jump</td><td>3-5×3-5</td></tr>
+      <tr><td>5 Advanced</td><td>sprints, multi-dir</td><td>3-5×3-5</td></tr>
+    </table><p style="font-size:12px;color:#999;margin-top:8px">Advance every 4–8 weeks.</p></div>
+
+    <h2>Agile 5 — Mobility</h2>
+    <div class="c"><p><b>Passive</b> relaxed hold 30–120s · <b>Active/Loaded</b> tensioned 5–30s · <b>Dynamic</b> 10–30 reps · <b>Isometric</b> 5–30s · <b>PNF</b> contract 5–10s then relax deeper. ≥2 per session; progress by exploring deeper ranges, not longer holds.</p></div>
+
+    <h2>Weekly Cardio (off days)</h2>
+    <div class="c"><table>
+      <tr><th>Type</th><th>Do</th><th>Freq</th></tr>
+      <tr><td>LISS</td><td>30–60 min @ 60–70% HR</td><td>1–3×</td></tr>
+      <tr><td>HIIT</td><td>8×20s @ 90–100%, 2–3m rest</td><td>≤1×</td></tr>
+    </table></div>
+
+    <h2>Roadmap (periodization)</h2>
+    <div class="c"><table>
+      <tr><th>Block</th><th>Emphasis</th></tr>
+      <tr><td>Mo 1-3</td><td>Muscle gain — more accessory volume</td></tr>
+      <tr><td>Mo 4-6</td><td>Strength/Power — heavier mains, contrast</td></tr>
+      <tr><td>Mo 7-9</td><td>Conditioning — metcon, Stage 5 plyo</td></tr>
+      <tr><td>Mo 10-12</td><td>Mobility/Recovery — deload, Agile 5</td></tr>
+    </table><p style="font-size:12px;color:#999;margin-top:8px">Run the current balanced block 8–12 weeks first.</p></div>
+  </div>`;
+}
+
+/* ---------------- NAV ---------------- */
+backBtn.onclick = ()=>{
+  if(view==="session"){ view="home"; render(); }
+  else if(view==="ref"){ view = curSid && draft ? "session" : "home"; render(); }
+};
+refBtn.onclick = ()=>{ view="ref"; render(); };
+
+render();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch((e)=>console.warn("SW reg failed", e));
+  });
+}
+</script>
+</body>
+</html>
